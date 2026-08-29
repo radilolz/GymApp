@@ -4,6 +4,7 @@ import { el, render, toast } from '../lib/dom.js';
 import { setHeader, confirmAction } from '../chrome.js';
 import { download, backupFilename, toCSV, readBackup } from '../lib/export.js';
 import { requestPersistence, isPersisted, estimate, formatBytes } from '../lib/storage.js';
+import { canInstall, promptInstall, isStandalone, onInstallStateChange } from '../lib/install.js';
 import * as store from '../store.js';
 
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -26,7 +27,9 @@ export function settingsView({ outlet }) {
   const body = el('div.page', {});
   render(outlet, body);
   paint();
-  return store.subscribe(paint);
+
+  const unsubscribes = [store.subscribe(paint), onInstallStateChange(paint)];
+  return () => unsubscribes.forEach((off) => off());
 
   function paint() {
     const counts = {
@@ -54,6 +57,8 @@ export function settingsView({ outlet }) {
         el('button.btn.block', { type: 'button', onclick: () => fileInput.click() }, 'Restore from backup'),
         fileInput),
 
+      installCard(),
+
       storageCard(),
 
       el('section.card', {},
@@ -61,6 +66,31 @@ export function settingsView({ outlet }) {
         el('button.btn.danger.block', { type: 'button', onclick: wipe }, 'Delete all data')),
 
       el('p.version', {}, 'GymApp - data stays on this device.'));
+  }
+
+  /**
+   * A home-screen *shortcut* still opens in a browser tab; only a real install
+   * runs standalone. This card says which one you are looking at.
+   */
+  function installCard() {
+    if (isStandalone()) {
+      return el('section.card', {},
+        el('h2', {}, 'App'),
+        el('p.muted', {}, 'Running as an installed app - no browser, works offline.'));
+    }
+    return el('section.card', {},
+      el('h2', {}, 'App'),
+      el('p.muted', {}, canInstall()
+        ? 'Running in a browser tab. Install it to get a full-screen app with its own icon.'
+        : 'Running in a browser tab. If Chrome offers no install option, open the site from '
+          + 'the address bar (not a home-screen shortcut) and try the ⋮ menu -> Install app.'),
+      canInstall() && el('button.btn.primary.block', {
+        type: 'button',
+        onclick: async () => {
+          const outcome = await promptInstall();
+          if (outcome === 'dismissed') toast('Install cancelled');
+        },
+      }, 'Install app'));
   }
 
   /** Filled in asynchronously - the storage APIs are promise-based. */

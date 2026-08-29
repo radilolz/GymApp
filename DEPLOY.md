@@ -28,13 +28,31 @@ git push -u origin main
 
 ## 2. Install it on the phone (once)
 
-1. Open that URL in **Chrome on Android**.
-2. Chrome menu (⋮) -> **Add to Home screen** -> *Install*.
-3. Launch it from the home screen icon. It opens full-screen with no address bar, and works
-   with the phone in airplane mode.
+Chrome hides two different things behind similar wording, and only one of them gives a real app:
+
+| What you get              | How it launches                    |
+|---------------------------|------------------------------------|
+| **Shortcut** / *Add to Home screen* | opens in a Chrome tab, address bar and all |
+| **Install app** (a WebAPK)          | own icon in the app drawer, full screen, no browser |
+
+So:
+
+1. Open the site URL in **Chrome on Android** - typed or from a link, *not* from an existing
+   home-screen shortcut.
+2. Tap the blue **Install** banner at the top of the app (or **Settings -> App -> Install app**).
+   That button appears only when Chrome has confirmed a real install is possible, so following
+   it cannot land you with a shortcut by mistake.
+   Chrome's own ⋮ menu -> **Install app** does the same thing.
+3. Delete any earlier shortcut icon - it is a bookmark and will keep opening the browser.
+4. Launch from the new icon. Full screen, no address bar, works in airplane mode.
+   **Settings -> App** confirms it: *"Running as an installed app"*.
 
 Installing matters for more than looks: an installed app is the version Chrome grants durable
-storage to, and it keeps its own storage separate from a browser tab.
+storage to. Both open the same underlying storage, so a shortcut's data carries over.
+
+If no install option appears anywhere, Chrome has not accepted the site as installable yet -
+reload the page once (the service worker must be active), and make sure you are on the
+`https://` address rather than a shortcut.
 
 ## 3. Publish an update (every time)
 

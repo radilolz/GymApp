@@ -18,7 +18,8 @@ and the service worker.
 
 ## Put it on your phone
 See **[DEPLOY.md](DEPLOY.md)** for the full walkthrough. Short version: push to GitHub, turn on
-Pages, open the `github.io` URL in Chrome on Android, *Add to Home screen*.
+Pages, open the `github.io` URL in Chrome on Android, then use the in-app **Install** button -
+not *Add to Home screen*, which only makes a browser shortcut.
 
 Publishing an update afterwards is one command - it stamps the service worker with a content
 hash so phones actually pick the new files up:
@@ -52,7 +53,7 @@ training is about a megabyte. There is no server and no sync, so use
         log-entry-form.js   full entry form, used for edits and backfilled sessions
         history.js          per-session history table
         settings.js         unit, backup/restore, wipe
-      lib/                  dom, date, export, storage helpers
+      lib/                  dom, date, export, storage, install helpers
     data/seed-exercises.json  optional starter list, offered on an empty install
     icons/                  PWA icons
     tools/release.py        stamp the cache version, commit, push

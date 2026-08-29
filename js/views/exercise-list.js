@@ -6,6 +6,7 @@ import { relative } from '../lib/date.js';
 import { setHeader, promptText } from '../chrome.js';
 import { go } from '../router.js';
 import { formatWeight } from '../models.js';
+import { canInstall, promptInstall, onInstallStateChange, isStandalone } from '../lib/install.js';
 import * as store from '../store.js';
 
 const FIELDS = [
@@ -33,6 +34,28 @@ export function exerciseListView({ outlet }) {
   });
 
   const listEl = el('div.exercise-list', {});
+
+  // Only rendered while Chrome says a real install is possible - i.e. never once
+  // the app is running from its own icon.
+  const installEl = el('div', {});
+
+  function paintInstall() {
+    if (!canInstall() || isStandalone()) {
+      render(installEl);
+      return;
+    }
+    render(installEl, el('div.install-banner', {},
+      el('div.install-copy', {},
+        el('strong', {}, 'Install GymApp'),
+        el('span.muted', {}, 'Full screen, no address bar, works offline.')),
+      el('button.btn.primary', {
+        type: 'button',
+        onclick: async () => {
+          const outcome = await promptInstall();
+          if (outcome === 'dismissed') toast('Install cancelled');
+        },
+      }, 'Install')));
+  }
 
   const addExercise = async () => {
     const name = await promptText({
@@ -180,12 +203,16 @@ export function exerciseListView({ outlet }) {
 
   render(outlet,
     el('div.page', {},
+      installEl,
       search,
       el('button.btn.primary.block.add-btn', { type: 'button', onclick: addExercise }, '+  New exercise'),
       listEl));
 
   paintList();
-  return store.subscribe(paintList);
+  paintInstall();
+
+  const unsubscribes = [store.subscribe(paintList), onInstallStateChange(paintInstall)];
+  return () => unsubscribes.forEach((off) => off());
 }
 
 /** Recently logged first, never-logged last, alphabetical within each. */
