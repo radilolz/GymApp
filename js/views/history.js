@@ -12,7 +12,7 @@ export function historyList({ entries, unit = 'kg', onEdit, onDelete }) {
   if (!entries.length) {
     return el('div.empty', {},
       el('p', {}, 'No sessions logged yet.'),
-      el('p.muted', {}, 'Fill in the form above and hit Log set.'));
+      el('p.muted', {}, 'Log one from the home screen, or add a past session from the ⋯ menu.'));
   }
 
   const groups = groupByDate(entries);

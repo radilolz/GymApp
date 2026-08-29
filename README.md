@@ -48,8 +48,8 @@ training is about a megabyte. There is no server and no sync, so use
       store.js              app state + change subscriptions
       views/
         exercise-list.js    home screen: list + inline quick-log row
-        exercise-detail.js  log form + history for one exercise
-        log-entry-form.js   the entry form itself
+        exercise-detail.js  history table for one exercise (+ edit / backfill)
+        log-entry-form.js   full entry form, used for edits and backfilled sessions
         history.js          per-session history table
         settings.js         unit, backup/restore, wipe
       lib/                  dom, date, export, storage helpers
@@ -69,6 +69,8 @@ See [docs/data-model.md](docs/data-model.md).
   button, prefilled (as placeholders) from that exercise's last session. Leave a field
   empty and it reuses the last value, so repeating a lift is a single tap. Tap the
   exercise name only when you want the history.
+- The exercise screen is read-only by design: summary tiles and the session table. Tapping a
+  row opens the form to correct it, and the ⋯ menu backfills a session you forgot to log.
 - One entry = one session's `weight x reps x sets`, matching the four spreadsheet columns.
   Per-set logging (set 3 dropped to 6 reps) is deliberately not modelled; log a second
   entry on the same date if a session splits.

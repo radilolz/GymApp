@@ -17,6 +17,7 @@ export async function exerciseDetailView({ params, outlet }) {
   }
 
   let editing = null;   // entry currently being edited, if any
+  let adding = false;   // backfilling a session from the options menu
 
   const body = el('div.page', {});
   render(outlet, body);
@@ -30,27 +31,38 @@ export async function exerciseDetailView({ params, outlet }) {
 
   async function paint() {
     const entries = await store.listEntries(exercise.id);
-    const previous = entries[0] || null;
     const unit = store.state.unit;
 
     render(body,
       summary(entries, unit),
-      el('section.card', {},
-        el('h2', {}, editing ? `Edit ${formatShort(editing.date)}` : 'Log a set'),
-        entryForm({
-          exerciseId: exercise.id,
-          unit,
-          entry: editing,
-          previous: editing ? null : previous,
-          onSaved: () => { editing = null; },
-          onCancel: editing ? () => { editing = null; paint(); } : null,
-        })),
+      // Day-to-day logging lives on the home screen; the form only appears when you
+      // ask to fix a row or backfill a session you forgot.
+      editor(entries, unit),
       historyList({
         entries,
         unit,
-        onEdit: (entry) => { editing = entry; paint().then(() => body.scrollIntoView({ behavior: 'smooth' })); },
+        onEdit: (entry) => { editing = entry; adding = false; repaintToForm(); },
         onDelete: (entry) => removeEntry(entry),
       }));
+  }
+
+  function editor(entries, unit) {
+    if (!editing && !adding) return null;
+    return el('section.card.editor', {},
+      el('h2', {}, editing ? `Edit ${formatShort(editing.date)}` : 'Add a past session'),
+      entryForm({
+        exerciseId: exercise.id,
+        unit,
+        entry: editing,
+        previous: editing ? null : entries[0] || null,
+        onSaved: () => { editing = null; adding = false; },
+        onCancel: () => { editing = null; adding = false; paint(); },
+      }));
+  }
+
+  /** Re-render, then put the form where the thumb already is. */
+  function repaintToForm() {
+    paint().then(() => body.querySelector('.editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   }
 
   function summary(entries, unit) {
@@ -84,10 +96,12 @@ export async function exerciseDetailView({ params, outlet }) {
     const choice = await chooseAction({
       title: current.name,
       options: [
+        { label: 'Add a past session', value: 'add' },
         { label: 'Rename exercise', value: 'rename' },
         { label: 'Delete exercise and history', value: 'delete', danger: true },
       ],
     });
+    if (choice === 'add') { editing = null; adding = true; repaintToForm(); }
     if (choice === 'rename') await rename(current);
     if (choice === 'delete') await removeExercise(current);
   }
