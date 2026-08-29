@@ -17,12 +17,18 @@ Then open http://localhost:8123. It must be served over http - `file://` blocks 
 and the service worker.
 
 ## Put it on your phone
-1. Host the folder anywhere with HTTPS (GitHub Pages is enough: push the repo, enable Pages
-   on the root of the branch).
-2. Open the URL in Chrome on Android.
-3. Menu -> *Add to Home screen*. It then launches full-screen and works with no signal.
+See **[DEPLOY.md](DEPLOY.md)** for the full walkthrough. Short version: push to GitHub, turn on
+Pages, open the `github.io` URL in Chrome on Android, *Add to Home screen*.
 
-Data lives in that browser profile only. There is no server and no sync, so use
+Publishing an update afterwards is one command - it stamps the service worker with a content
+hash so phones actually pick the new files up:
+
+```bash
+python tools/release.py "what changed"
+```
+
+Data lives in IndexedDB on the phone only - roughly 130 bytes per entry, so a decade of
+training is about a megabyte. There is no server and no sync, so use
 **Settings -> Export backup** now and then; the CSV export opens straight in Excel.
 
 ## Layout
@@ -46,9 +52,10 @@ Data lives in that browser profile only. There is no server and no sync, so use
         log-entry-form.js   the entry form itself
         history.js          per-session history table
         settings.js         unit, backup/restore, wipe
-      lib/                  dom, date, export helpers
+      lib/                  dom, date, export, storage helpers
     data/seed-exercises.json  optional starter list, offered on an empty install
     icons/                  PWA icons
+    tools/release.py        stamp the cache version, commit, push
     docs/                   design notes
 
 ## Data model

@@ -5,7 +5,8 @@ The hash is what makes phones pick the update up: a changed service-worker file
 is the browser's signal to re-download everything and swap the cache.
 
     python tools/release.py "shorter rest timer"
-    python tools/release.py --dry-run
+    python tools/release.py --dry-run     # show the version change only
+    python tools/release.py --stamp       # write the version, leave git alone
 """
 
 import hashlib
@@ -45,8 +46,10 @@ def git(*args, check=True):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--dry-run"]
-    dry_run = "--dry-run" in sys.argv[1:]
+    flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    dry_run = "--dry-run" in flags
+    stamp_only = "--stamp" in flags
     message = args[0] if args else "update"
 
     source = SW.read_text(encoding="utf-8")
@@ -64,7 +67,7 @@ def main():
                 VERSION_RE.sub(f"const CACHE_VERSION = '{version}';", source, count=1)
             )
 
-    if dry_run:
+    if dry_run or stamp_only:
         return
 
     if not git("status", "--porcelain", check=False).stdout.strip():
