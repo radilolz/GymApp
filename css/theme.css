@@ -1,0 +1,50 @@
+/* Design tokens. Dark by default - a gym is not a bright place, and OLED phones
+   like black. Light mode follows the system setting. */
+
+:root {
+  --bg:        #101418;
+  --surface:   #171d23;
+  --surface-2: #1e262e;
+  --border:    #2a343d;
+
+  --text:      #eef2f6;
+  --text-dim:  #97a4b1;
+
+  --accent:    #4c9aff;
+  --accent-ink:#06111f;
+  --danger:    #ff5f56;
+  --good:      #3ddc97;
+
+  --radius:    14px;
+  --radius-sm: 10px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --tap: 48px;                       /* minimum comfortable tap target */
+  --header-h: 56px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:        #f4f6f9;
+    --surface:   #ffffff;
+    --surface-2: #eef1f5;
+    --border:    #d9e0e8;
+
+    --text:      #15202b;
+    --text-dim:  #5d6b7a;
+
+    --accent:    #0b62d6;
+    --accent-ink:#ffffff;
+    --danger:    #d13b32;
+    --good:      #14804a;
+    --shadow: 0 8px 24px rgba(15, 30, 50, 0.12);
+  }
+}

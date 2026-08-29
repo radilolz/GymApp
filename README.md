@@ -1,0 +1,69 @@
+# GymApp
+
+A personal gym training log. One entry per exercise per session: **date (autofilled), weight, reps, sets**.
+Think "one spreadsheet sheet per exercise", with a phone-friendly interface.
+
+## Stack
+Plain HTML/CSS/ES modules - no build step, no dependencies. Installable as a PWA
+(Add to Home Screen on Android), works offline, all data stored on-device in IndexedDB.
+
+## Run locally
+
+```bash
+python -m http.server 8123
+```
+
+Then open http://localhost:8123. It must be served over http - `file://` blocks modules
+and the service worker.
+
+## Put it on your phone
+1. Host the folder anywhere with HTTPS (GitHub Pages is enough: push the repo, enable Pages
+   on the root of the branch).
+2. Open the URL in Chrome on Android.
+3. Menu -> *Add to Home screen*. It then launches full-screen and works with no signal.
+
+Data lives in that browser profile only. There is no server and no sync, so use
+**Settings -> Export backup** now and then; the CSV export opens straight in Excel.
+
+## Layout
+    index.html              app shell
+    manifest.webmanifest    PWA metadata (name, icons, standalone display)
+    sw.js                   service worker - offline caching; bump CACHE_VERSION on release
+    css/
+      reset.css             normalisation
+      theme.css             design tokens (dark by default, follows system light mode)
+      app.css               layout and components
+    js/
+      main.js               entry point: boots the store, routes, service worker
+      router.js             hash routing
+      chrome.js             top bar + dialogs (prompt / confirm / action sheet)
+      db.js                 IndexedDB access - the only module that touches storage
+      models.js             Exercise / LogEntry shapes + validation
+      store.js              app state + change subscriptions
+      views/
+        exercise-list.js    home screen: list + inline quick-log row
+        exercise-detail.js  log form + history for one exercise
+        log-entry-form.js   the entry form itself
+        history.js          per-session history table
+        settings.js         unit, backup/restore, wipe
+      lib/                  dom, date, export helpers
+    data/seed-exercises.json  optional starter list, offered on an empty install
+    icons/                  PWA icons
+    docs/                   design notes
+
+## Data model
+    exercise  { id, name, createdAt, archived }
+    entry     { id, exerciseId, date, weight, reps, sets, note, createdAt }
+
+See [docs/data-model.md](docs/data-model.md).
+
+## Notes
+- The home screen logs directly: each row carries weight / reps / sets fields and a save
+  button, prefilled (as placeholders) from that exercise's last session. Leave a field
+  empty and it reuses the last value, so repeating a lift is a single tap. Tap the
+  exercise name only when you want the history.
+- One entry = one session's `weight x reps x sets`, matching the four spreadsheet columns.
+  Per-set logging (set 3 dropped to 6 reps) is deliberately not modelled; log a second
+  entry on the same date if a session splits.
+- Exercise names are unique, case-insensitive.
+- The weight unit is a label only; switching kg/lb does not convert existing numbers.

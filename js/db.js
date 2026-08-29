@@ -1,0 +1,199 @@
+// IndexedDB access. The only module that touches storage directly.
+//
+// stores
+//   exercises  keyPath id    index: name_lc (unique)
+//   entries    keyPath id    indexes: exerciseId, date, [exerciseId+date]
+//   settings   keyPath key   simple key/value bag
+
+const DB_NAME = 'gymapp';
+const DB_VERSION = 1;
+
+let dbPromise = null;
+
+export function open() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (event) => upgrade(req.result, event.oldVersion);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('Database is blocked by another open tab.'));
+  });
+  return dbPromise;
+}
+
+function upgrade(db, oldVersion) {
+  if (oldVersion < 1) {
+    const exercises = db.createObjectStore('exercises', { keyPath: 'id' });
+    exercises.createIndex('name_lc', 'name_lc', { unique: true });
+
+    const entries = db.createObjectStore('entries', { keyPath: 'id' });
+    entries.createIndex('exerciseId', 'exerciseId');
+    entries.createIndex('date', 'date');
+    entries.createIndex('exercise_date', ['exerciseId', 'date']);
+
+    db.createObjectStore('settings', { keyPath: 'key' });
+  }
+}
+
+async function tx(stores, mode, work) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(stores, mode);
+    let result;
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted.'));
+    Promise.resolve(work(transaction))
+      .then((value) => { result = value; })
+      .catch((err) => {
+        reject(err);
+        try { transaction.abort(); } catch (ignored) { /* already finished */ }
+      });
+  });
+}
+
+const request = (req) =>
+  new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+
+// name_lc is a derived field: it exists only to enforce case-insensitive uniqueness.
+const withKey = (exercise) => ({ ...exercise, name_lc: exercise.name.toLowerCase() });
+const stripKey = (row) => {
+  if (!row) return row;
+  const { name_lc, ...rest } = row;
+  return rest;
+};
+
+/* ---------- exercises ---------- */
+
+export const listExercises = () =>
+  tx(['exercises'], 'readonly', async (t) => {
+    const rows = await request(t.objectStore('exercises').getAll());
+    return rows.map(stripKey).sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+export const getExercise = (id) =>
+  tx(['exercises'], 'readonly', async (t) => stripKey(await request(t.objectStore('exercises').get(id))));
+
+/** Insert or update. Rejects with a friendly message on duplicate names. */
+export const putExercise = (exercise) =>
+  tx(['exercises'], 'readwrite', async (t) => {
+    try {
+      await request(t.objectStore('exercises').put(withKey(exercise)));
+    } catch (err) {
+      if (err && err.name === 'ConstraintError') {
+        throw new Error(`You already have an exercise called "${exercise.name}".`);
+      }
+      throw err;
+    }
+    return exercise;
+  });
+
+/** Deletes the exercise and every entry logged against it. */
+export const deleteExercise = (id) =>
+  tx(['exercises', 'entries'], 'readwrite', async (t) => {
+    await request(t.objectStore('exercises').delete(id));
+    const index = t.objectStore('entries').index('exerciseId');
+    const keys = await request(index.getAllKeys(IDBKeyRange.only(id)));
+    for (const key of keys) t.objectStore('entries').delete(key);
+    return keys.length;
+  });
+
+/* ---------- entries ---------- */
+
+/** All entries for one exercise, newest date first. */
+export const listEntries = (exerciseId) =>
+  tx(['entries'], 'readonly', async (t) => {
+    const index = t.objectStore('entries').index('exerciseId');
+    return sortNewestFirst(await request(index.getAll(IDBKeyRange.only(exerciseId))));
+  });
+
+export const listAllEntries = () =>
+  tx(['entries'], 'readonly', async (t) => sortNewestFirst(await request(t.objectStore('entries').getAll())));
+
+export const getEntry = (id) =>
+  tx(['entries'], 'readonly', (t) => request(t.objectStore('entries').get(id)));
+
+export const putEntry = (entry) =>
+  tx(['entries'], 'readwrite', async (t) => {
+    await request(t.objectStore('entries').put(entry));
+    return entry;
+  });
+
+export const deleteEntry = (id) =>
+  tx(['entries'], 'readwrite', (t) => request(t.objectStore('entries').delete(id)));
+
+/** Most recent entry for an exercise - used to prefill the form. */
+export async function lastEntry(exerciseId) {
+  const rows = await listEntries(exerciseId);
+  return rows[0] || null;
+}
+
+/**
+ * { [exerciseId]: { count, lastDate, last } } for the home list, in one pass.
+ * `last` is the most recent entry itself - the home screen prefills from it.
+ */
+export const entryStats = () =>
+  tx(['entries'], 'readonly', async (t) => {
+    const rows = await request(t.objectStore('entries').getAll());
+    const stats = {};
+    for (const row of rows) {
+      const stat = (stats[row.exerciseId] ||= { count: 0, lastDate: null, last: null });
+      stat.count += 1;
+      if (!stat.last || isNewer(row, stat.last)) {
+        stat.last = row;
+        stat.lastDate = row.date;
+      }
+    }
+    return stats;
+  });
+
+const isNewer = (a, b) => (a.date === b.date
+  ? String(a.createdAt || '') > String(b.createdAt || '')
+  : a.date > b.date);
+
+function sortNewestFirst(rows) {
+  return rows.sort((a, b) => (a.date === b.date
+    ? String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    : (a.date < b.date ? 1 : -1)));
+}
+
+/* ---------- settings ---------- */
+
+export const getSetting = (key, fallback = null) =>
+  tx(['settings'], 'readonly', async (t) => {
+    const row = await request(t.objectStore('settings').get(key));
+    return row ? row.value : fallback;
+  });
+
+export const setSetting = (key, value) =>
+  tx(['settings'], 'readwrite', (t) => request(t.objectStore('settings').put({ key, value })));
+
+/* ---------- bulk ---------- */
+
+export const exportAll = async () => ({
+  format: 'gymapp-backup',
+  version: 1,
+  exportedAt: new Date().toISOString(),
+  exercises: await listExercises(),
+  entries: await listAllEntries(),
+});
+
+/** Replace everything with the given backup. The caller confirms first. */
+export const importAll = ({ exercises, entries }) =>
+  tx(['exercises', 'entries'], 'readwrite', async (t) => {
+    await request(t.objectStore('exercises').clear());
+    await request(t.objectStore('entries').clear());
+    for (const exercise of exercises) t.objectStore('exercises').put(withKey(exercise));
+    for (const entry of entries) t.objectStore('entries').put(entry);
+    return { exercises: exercises.length, entries: entries.length };
+  });
+
+export const wipe = () =>
+  tx(['exercises', 'entries'], 'readwrite', async (t) => {
+    await request(t.objectStore('exercises').clear());
+    await request(t.objectStore('entries').clear());
+  });
