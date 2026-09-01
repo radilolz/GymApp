@@ -54,7 +54,7 @@ body {
 }
 
 .icon-btn:active { background: var(--surface-2); }
-.icon-btn.small { width: 34px; height: 34px; font-size: 1.2rem; }
+.icon-btn.small { width: 36px; height: 36px; font-size: 1.15rem; }
 .icon-btn.danger { color: var(--danger); }
 
 /* ---------- page ---------- */
@@ -321,57 +321,94 @@ h2 { font-size: 0.95rem; font-weight: 650; letter-spacing: 0.01em; }
 .stat-sub { font-size: 0.7rem; color: var(--text-dim); }
 
 /* ---------- history ---------- */
+/* Three levels share one column grid so the numbers line up as you drill in:
+   day (session roll-up) -> entry (what was logged) -> set (individual sets). */
 
 .history { display: flex; flex-direction: column; gap: var(--space-3); }
 .history-head { display: flex; align-items: baseline; justify-content: space-between; }
 
-.day {
+.hist-table {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
-.day-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-2);
-}
-
-.day-date { font-weight: 650; font-size: 0.9rem; }
-
-.day-table th {
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
-  text-align: right;
-  padding: var(--space-2) var(--space-3) 0;
-}
-
-.day-table td {
+.hist-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 38px 32px 76px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   padding: var(--space-3);
-  border-top: 1px solid var(--border);
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
-.day-table tbody tr:first-child td { border-top: 0; }
-.day-table tbody tr:active { background: var(--surface-2); }
-.day-table .num { text-align: right; }
-.day-table .strong { font-weight: 650; font-size: 1.02rem; }
-.day-table .col-actions { width: 44px; text-align: center; padding: 0; }
+.hist-row .num { text-align: right; }
+.hist-row .strong { font-weight: 650; }
 
-.day-notes {
-  padding: 0 var(--space-4) var(--space-3);
-  font-size: 0.82rem;
+.hist-labels {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--text-dim);
 }
 
-.day-notes li::before { content: '“'; }
-.day-notes li::after { content: '”'; }
+.day + .day { border-top: 1px solid var(--border); }
+
+.day-row { min-height: 56px; font-size: 0.98rem; }
+.day-row:active { background: var(--surface-2); }
+.day-row[aria-expanded='true'] { background: var(--surface-2); }
+
+.row-label { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+
+/* Every label cell must be able to shrink, or the grid grows past the viewport. */
+.row-label > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* On a day row the date and "2 days ago" stack, which keeps the column narrow. */
+.day-row .row-label { flex-direction: column; align-items: flex-start; gap: 0; }
+
+.day-date { font-weight: 650; }
+.row-sub { font-size: 0.72rem; color: var(--text-dim); }
+
+.caret { color: var(--text-dim); font-size: 0.8rem; text-align: right; }
+.caret.inline { text-align: left; }
+
+/* Level two: the entries that make up the session. */
+.day-body { background: color-mix(in srgb, var(--surface-2) 55%, var(--bg)); }
+
+.entry + .entry { border-top: 1px solid var(--border); }
+
+.entry-row {
+  min-height: 48px;
+  padding-left: var(--space-5);
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.entry-row[role='button']:active { background: var(--surface-2); }
+.row-actions { display: flex; justify-content: flex-end; gap: 2px; }
+
+.entry-note {
+  padding: 0 var(--space-3) var(--space-2) var(--space-5);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+/* Level three: the individual sets inside one multi-set entry. */
+.set-list { border-top: 1px dashed var(--border); }
+
+.set-row {
+  min-height: 38px;
+  padding-left: calc(var(--space-5) + var(--space-4));
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
 
 /* ---------- dialogs ---------- */
 

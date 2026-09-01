@@ -45,10 +45,32 @@ function num(raw, label, { min, max, decimals }) {
   return decimals === 0 ? Math.round(value) : Math.round(value * 100) / 100;
 }
 
-/** Total load moved in a session - handy as a single progress number. */
+/** Total load moved by one logged entry - handy as a single progress number. */
 export function volume(entry) {
   return entry.weight * entry.reps * entry.sets;
 }
+
+/**
+ * Roll several entries up into one session line: total sets, and set-weighted
+ * average weight and reps. Weighting by sets is what makes a 3-set entry count
+ * three times against a single-set one, so logging 75x12x3 in one go and logging
+ * it as three separate sets produce identical numbers.
+ */
+export function aggregate(entries) {
+  const sets = entries.reduce((total, entry) => total + entry.sets, 0);
+  const weighted = (pick) => entries.reduce((total, entry) => total + pick(entry) * entry.sets, 0);
+  return {
+    sets,
+    entries: entries.length,
+    volume: entries.reduce((total, entry) => total + volume(entry), 0),
+    weight: sets ? round(weighted((entry) => entry.weight) / sets) : 0,
+    reps: sets ? round(weighted((entry) => entry.reps) / sets) : 0,
+    // True when every set that day was identical, so averages are exact values.
+    uniform: entries.every((entry) => entry.weight === entries[0].weight && entry.reps === entries[0].reps),
+  };
+}
+
+const round = (value) => Math.round(value * 10) / 10;
 
 export function formatWeight(weight, unit = 'kg') {
   const rounded = Math.round(weight * 100) / 100;

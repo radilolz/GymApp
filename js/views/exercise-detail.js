@@ -3,8 +3,8 @@
 import { el, render, toast } from '../lib/dom.js';
 import { setHeader, promptText, confirmAction, chooseAction } from '../chrome.js';
 import { go, back } from '../router.js';
-import { formatWeight, volume } from '../models.js';
-import { formatShort } from '../lib/date.js';
+import { formatWeight, aggregate } from '../models.js';
+import { formatShort, groupByDate } from '../lib/date.js';
 import * as store from '../store.js';
 import { entryForm } from './log-entry-form.js';
 import { historyList } from './history.js';
@@ -18,6 +18,10 @@ export async function exerciseDetailView({ params, outlet }) {
 
   let editing = null;   // entry currently being edited, if any
   let adding = false;   // backfilling a session from the options menu
+
+  // Which day/entry rows are expanded. Owned here so a repaint does not collapse them.
+  const openDays = new Set();
+  const openEntries = new Set();
 
   const body = el('div.page', {});
   render(outlet, body);
@@ -41,6 +45,9 @@ export async function exerciseDetailView({ params, outlet }) {
       historyList({
         entries,
         unit,
+        openDays,
+        openEntries,
+        onToggle: () => paint(),
         onEdit: (entry) => { editing = entry; adding = false; repaintToForm(); },
         onDelete: (entry) => removeEntry(entry),
       }));
@@ -67,12 +74,19 @@ export async function exerciseDetailView({ params, outlet }) {
 
   function summary(entries, unit) {
     if (!entries.length) return null;
-    const best = entries.reduce((a, b) => (b.weight > a.weight ? b : a));
-    const last = entries[0];
+
+    const days = groupByDate(entries).map(({ date, entries: rows }) => ({ date, ...aggregate(rows) }));
+    const last = days[0];
+    const heaviest = entries.reduce((a, b) => (b.weight > a.weight ? b : a));
+    const best = days.reduce((a, b) => (b.volume > a.volume ? b : a));
+
     return el('section.summary', {},
-      stat('Last', `${formatWeight(last.weight, unit)} x ${last.reps} x ${last.sets}`, formatShort(last.date)),
-      stat('Heaviest', formatWeight(best.weight, unit), formatShort(best.date)),
-      stat('Best volume', String(Math.max(...entries.map(volume))), 'weight x reps x sets'));
+      stat('Last session',
+        // '~' whenever the sets differed, so an average is never read as a real lift.
+        `${last.uniform ? '' : '~'}${formatWeight(last.weight, unit)} x ${last.reps} x ${last.sets}`,
+        formatShort(last.date)),
+      stat('Heaviest set', formatWeight(heaviest.weight, unit), formatShort(heaviest.date)),
+      stat('Best session', String(best.volume), `volume, ${formatShort(best.date)}`));
   }
 
   function stat(label, value, sub) {

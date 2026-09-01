@@ -51,7 +51,7 @@ training is about a megabyte. There is no server and no sync, so use
         exercise-list.js    home screen: list + inline quick-log row
         exercise-detail.js  history table for one exercise (+ edit / backfill)
         log-entry-form.js   full entry form, used for edits and backfilled sessions
-        history.js          per-session history table
+        history.js          day / entry / set drill-down table
         settings.js         unit, backup/restore, wipe
       lib/                  dom, date, export, storage, install helpers
     data/seed-exercises.json  optional starter list, offered on an empty install
@@ -72,8 +72,13 @@ See [docs/data-model.md](docs/data-model.md).
   exercise name only when you want the history.
 - The exercise screen is read-only by design: summary tiles and the session table. Tapping a
   row opens the form to correct it, and the ⋯ menu backfills a session you forgot to log.
-- One entry = one session's `weight x reps x sets`, matching the four spreadsheet columns.
-  Per-set logging (set 3 dropped to 6 reps) is deliberately not modelled; log a second
-  entry on the same date if a session splits.
+- A **day is a session**. Log a whole session at once (75 kg x 12 x 3) or set by set
+  (75 x 12 x 1, three times) - both roll up into the same session line. The history table
+  drills down in three levels without leaving the page:
+  day (total sets, set-weighted average weight and reps) -> entries as logged
+  ("Set 3" or "Sets 3-5") -> the individual sets inside a multi-set entry.
+  Averages carry a `~` when the sets in a session differed, so an average is never
+  mistaken for a weight actually lifted.
+- Sets are numbered continuously through the day, however they were logged.
 - Exercise names are unique, case-insensitive.
 - The weight unit is a label only; switching kg/lb does not convert existing numbers.

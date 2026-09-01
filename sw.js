@@ -1,7 +1,7 @@
 // Service worker: cache the app shell so logging works with no signal in the gym.
 // Bump CACHE_VERSION whenever you change a shell file.
 
-const CACHE_VERSION = 'gymapp-36476e81bd';
+const CACHE_VERSION = 'gymapp-4a3a253353';
 
 const SHELL = [
   './',

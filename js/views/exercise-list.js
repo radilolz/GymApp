@@ -113,7 +113,8 @@ export function exerciseListView({ outlet }) {
   }
 
   function exerciseRow(exercise, stat) {
-    const last = stat?.last || null;
+    const last = stat?.last || null;      // last set logged - what the fields prefill from
+    const day = stat?.lastDay || null;    // last session as a whole - what the row shows
     const draft = drafts.get(exercise.id) || {};
     const unit = store.state.unit;
 
@@ -173,8 +174,10 @@ export function exerciseListView({ outlet }) {
       },
         el('span.exercise-name', {}, exercise.name),
         el('span.exercise-meta', {},
-          last
-            ? `${formatWeight(last.weight, unit)} x ${last.reps} x ${last.sets} · ${relative(stat.lastDate)}`
+          // The whole last session, however many times it was logged that day.
+          day
+            ? `${day.uniform ? '' : '~'}${formatWeight(day.weight, unit)} x ${day.reps} x ${day.sets} `
+              + `· ${relative(stat.lastDate)}`
             : 'never logged'),
         el('span.chevron', {}, '›')),
       el('div.quick-log', {},

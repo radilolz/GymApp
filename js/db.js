@@ -5,6 +5,8 @@
 //   entries    keyPath id    indexes: exerciseId, date, [exerciseId+date]
 //   settings   keyPath key   simple key/value bag
 
+import { aggregate } from './models.js';
+
 const DB_NAME = 'gymapp';
 const DB_VERSION = 1;
 
@@ -133,21 +135,33 @@ export async function lastEntry(exerciseId) {
 }
 
 /**
- * { [exerciseId]: { count, lastDate, last } } for the home list, in one pass.
- * `last` is the most recent entry itself - the home screen prefills from it.
+ * { [exerciseId]: { count, lastDate, last, lastDay } } for the home list, in one pass.
+ * `last` is the most recent entry - the quick-log fields prefill from it, so logging
+ * set by set repeats the last *set*. `lastDay` rolls up that whole session for display.
  */
 export const entryStats = () =>
   tx(['entries'], 'readonly', async (t) => {
     const rows = await request(t.objectStore('entries').getAll());
     const stats = {};
+    const lastDayRows = {};
+
     for (const row of rows) {
-      const stat = (stats[row.exerciseId] ||= { count: 0, lastDate: null, last: null });
+      const stat = (stats[row.exerciseId] ||= { count: 0, lastDate: null, last: null, lastDay: null });
       stat.count += 1;
       if (!stat.last || isNewer(row, stat.last)) {
         stat.last = row;
         stat.lastDate = row.date;
       }
     }
+
+    for (const row of rows) {
+      if (row.date !== stats[row.exerciseId].lastDate) continue;
+      (lastDayRows[row.exerciseId] ||= []).push(row);
+    }
+    for (const [id, dayRows] of Object.entries(lastDayRows)) {
+      stats[id].lastDay = aggregate(dayRows);
+    }
+
     return stats;
   });
 
