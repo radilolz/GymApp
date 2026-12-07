@@ -3,17 +3,12 @@
 
 import { el, render, toast } from '../lib/dom.js';
 import { relative } from '../lib/date.js';
-import { setHeader, promptText } from '../chrome.js';
+import { setHeader, setTabs, promptText } from '../chrome.js';
 import { go } from '../router.js';
 import { formatWeight } from '../models.js';
 import { canInstall, promptInstall, onInstallStateChange, isStandalone } from '../lib/install.js';
+import { quickLog, focusedField, restoreFocus } from './quick-log.js';
 import * as store from '../store.js';
-
-const FIELDS = [
-  { key: 'weight', label: 'kg', decimals: true },
-  { key: 'reps', label: 'reps' },
-  { key: 'sets', label: 'sets' },
-];
 
 export function exerciseListView({ outlet }) {
   let query = '';
@@ -25,6 +20,7 @@ export function exerciseListView({ outlet }) {
     title: 'GymApp',
     actions: [{ label: 'Settings', icon: '⚙', onClick: () => go('/settings') }],
   });
+  setTabs('log');
 
   const search = el('input.input.search', {
     type: 'search',
@@ -109,63 +105,13 @@ export function exerciseListView({ outlet }) {
 
     const focus = focusedField();
     render(listEl, matches.map((exercise) => exerciseRow(exercise, stats[exercise.id])));
-    restoreFocus(focus);
+    restoreFocus(listEl, focus);
   }
 
   function exerciseRow(exercise, stat) {
     const last = stat?.last || null;      // last set logged - what the fields prefill from
     const day = stat?.lastDay || null;    // last session as a whole - what the row shows
-    const draft = drafts.get(exercise.id) || {};
     const unit = store.state.unit;
-
-    const inputs = {};
-    const fields = FIELDS.map(({ key, label, decimals }) => {
-      const input = el('input.input.quick-input', {
-        type: 'number',
-        inputMode: decimals ? 'decimal' : 'numeric',
-        step: decimals ? 'any' : '1',
-        min: '0',
-        'aria-label': `${exercise.name} ${key}`,
-        'data-row': exercise.id,
-        'data-field': key,
-        value: draft[key] ?? '',
-        // Placeholder shows last session, so an empty row means "same again".
-        placeholder: last ? String(last[key]) : '0',
-        oninput: () => {
-          drafts.set(exercise.id, Object.fromEntries(
-            FIELDS.map(({ key: k }) => [k, inputs[k].value]),
-          ));
-        },
-        onkeydown: (event) => { if (event.key === 'Enter') { event.preventDefault(); save(); } },
-      });
-      inputs[key] = input;
-      return el('label.quick-field', {}, el('span.quick-label', {}, key === 'weight' ? unit : label), input);
-    });
-
-    async function save() {
-      // Empty fields fall back to the last session: repeating a lift is one tap.
-      const values = Object.fromEntries(FIELDS.map(({ key }) => {
-        const typed = String(inputs[key].value).trim();
-        return [key, typed === '' ? (last ? last[key] : '') : typed];
-      }));
-
-      if (FIELDS.some(({ key }) => values[key] === '')) {
-        toast('Fill in weight, reps and sets first.');
-        inputs.weight.focus();
-        return;
-      }
-
-      try {
-        await store.saveEntry({ exerciseId: exercise.id, ...values });
-        // Clear after the save so a failure keeps what was typed, then repaint:
-        // the row's own re-render already ran while the draft was still set.
-        drafts.delete(exercise.id);
-        paintList();
-        toast(`${exercise.name}: ${values.weight} ${unit} x ${values.reps} x ${values.sets}`);
-      } catch (err) {
-        toast(err.message || 'Could not save that.');
-      }
-    }
 
     return el('div.exercise-row', {},
       el('button.exercise-head', {
@@ -180,28 +126,7 @@ export function exerciseListView({ outlet }) {
               + `· ${relative(stat.lastDate)}`
             : 'never logged'),
         el('span.chevron', {}, '›')),
-      el('div.quick-log', {},
-        fields,
-        el('button.quick-save', {
-          type: 'button',
-          'aria-label': `Log ${exercise.name}`,
-          title: 'Log this set',
-          onclick: save,
-        }, '✓')));
-  }
-
-  /* Re-rendering steals focus mid-typing; remember where the cursor was. */
-
-  function focusedField() {
-    const active = document.activeElement;
-    if (!active || !active.classList.contains('quick-input')) return null;
-    return { row: active.dataset.row, field: active.dataset.field };
-  }
-
-  function restoreFocus(focus) {
-    if (!focus) return;
-    const input = listEl.querySelector(`.quick-input[data-row="${focus.row}"][data-field="${focus.field}"]`);
-    input?.focus();
+      quickLog({ exercise, last, unit, drafts, onSaved: paintList }));
   }
 
   render(outlet,

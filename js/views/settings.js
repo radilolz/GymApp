@@ -1,7 +1,7 @@
 // Settings: unit, backups, and the big red button.
 
 import { el, render, toast } from '../lib/dom.js';
-import { setHeader, confirmAction } from '../chrome.js';
+import { setHeader, setTabs, confirmAction } from '../chrome.js';
 import { download, backupFilename, toCSV, readBackup } from '../lib/export.js';
 import { requestPersistence, isPersisted, estimate, formatBytes } from '../lib/storage.js';
 import { canInstall, promptInstall, isStandalone, onInstallStateChange } from '../lib/install.js';
@@ -11,6 +11,7 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
 
 export function settingsView({ outlet }) {
   setHeader({ title: 'Settings', back: true });
+  setTabs(null);
 
   const fileInput = el('input', {
     type: 'file',

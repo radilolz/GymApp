@@ -1,0 +1,39 @@
+{
+  "format": "gymapp-programs",
+  "version": 1,
+  "programs": [
+    {
+      "key": "full-body-ab",
+      "name": "Full body A/B",
+      "note": "Three sessions a week, alternating A/B/A then B/A/B.",
+      "workouts": [
+        {
+          "key": "a",
+          "name": "Workout A",
+          "slots": [
+            { "name": "Leg press",            "sets": 3, "repsLow": 6,  "repsHigh": 12 },
+            { "name": "Chest press",          "sets": 3, "repsLow": 6,  "repsHigh": 12 },
+            { "name": "Pull-up",              "sets": 3, "repsLow": 6,  "repsHigh": 12, "bodyweight": true },
+            { "name": "Seated shoulder press","sets": 2, "repsLow": 6,  "repsHigh": 12 },
+            { "name": "Seated leg curl",      "sets": 3, "repsLow": 8,  "repsHigh": 15 },
+            { "name": "Lateral raise",        "sets": 2, "repsLow": 10, "repsHigh": 20 },
+            { "name": "Biceps curl",          "sets": 2, "repsLow": 8,  "repsHigh": 15 }
+          ]
+        },
+        {
+          "key": "b",
+          "name": "Workout B",
+          "slots": [
+            { "name": "Back extension",   "sets": 3, "repsLow": 8,  "repsHigh": 15, "bodyweight": true },
+            { "name": "Dip",              "sets": 3, "repsLow": 6,  "repsHigh": 12, "bodyweight": true },
+            { "name": "Seated row",       "sets": 3, "repsLow": 8,  "repsHigh": 15 },
+            { "name": "Leg press",        "sets": 3, "repsLow": 6,  "repsHigh": 12 },
+            { "name": "Rear delt fly",    "sets": 2, "repsLow": 10, "repsHigh": 20 },
+            { "name": "Lateral raise",    "sets": 2, "repsLow": 10, "repsHigh": 20 },
+            { "name": "Triceps pushdown", "sets": 2, "repsLow": 8,  "repsHigh": 15 }
+          ]
+        }
+      ]
+    }
+  ]
+}

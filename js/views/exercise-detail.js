@@ -1,7 +1,7 @@
 // One exercise: log a session at the top, full history underneath.
 
 import { el, render, toast } from '../lib/dom.js';
-import { setHeader, promptText, confirmAction, chooseAction } from '../chrome.js';
+import { setHeader, setTabs, promptText, confirmAction, chooseAction } from '../chrome.js';
 import { go, back } from '../router.js';
 import { formatWeight, aggregate } from '../models.js';
 import { formatShort, groupByDate } from '../lib/date.js';
@@ -26,6 +26,7 @@ export async function exerciseDetailView({ params, outlet }) {
   const body = el('div.page', {});
   render(outlet, body);
 
+  setTabs(null);
   header(exercise);
   await paint();
 

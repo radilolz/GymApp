@@ -1,9 +1,10 @@
 // App chrome: the top bar, plus the two dialogs every view needs.
 
 import { el, render } from './lib/dom.js';
-import { back } from './router.js';
+import { back, go } from './router.js';
 
 const headerEl = () => document.getElementById('app-header');
+const tabsEl = () => document.getElementById('app-tabs');
 
 /**
  * setHeader({ title, back: true, actions: [{ label, icon, onClick, danger }] })
@@ -24,6 +25,34 @@ export function setHeader({ title, back: showBack = false, subtitle = null, acti
           onclick: action.onClick,
         }, action.icon || action.label)))),
   );
+}
+
+const TABS = [
+  { id: 'log', label: 'Log', icon: '☰', to: '/' },
+  { id: 'program', label: 'Program', icon: '▤', to: '/program' },
+];
+
+/**
+ * The bottom tab bar. Top-level views call setTabs with their own id; a screen you
+ * reached by tapping into something (history, settings) passes null and the bar
+ * gets out of the way, so there is never a tab and a back arrow fighting over
+ * where 'back' goes.
+ */
+export function setTabs(active) {
+  const nav = tabsEl();
+  document.body.classList.toggle('has-tabs', Boolean(active));
+  if (!active) {
+    render(nav);
+    return;
+  }
+  render(nav, el('div.tab-bar', {},
+    TABS.map((tab) => el(`button.tab${tab.id === active ? '.active' : ''}`, {
+      type: 'button',
+      'aria-current': tab.id === active ? 'page' : null,
+      onclick: () => go(tab.to),
+    },
+      el('span.tab-icon', {}, tab.icon),
+      el('span.tab-label', {}, tab.label)))));
 }
 
 /**

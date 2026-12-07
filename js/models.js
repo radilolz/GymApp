@@ -76,3 +76,63 @@ export function formatWeight(weight, unit = 'kg') {
   const rounded = Math.round(weight * 100) / 100;
   return `${rounded}${unit ? ` ${unit}` : ''}`;
 }
+
+/* ---------- programs ---------- */
+//
+// A program is a *plan*, never a record of training: it names exercises, how many
+// sets to do and the rep range to stay in. Everything you actually lift is still an
+// entry, so the program can change without touching a single logged number.
+
+/** program: { id, key, name, note, createdAt, workouts: [workout] } */
+export function makeProgram(input = {}) {
+  const workouts = (input.workouts || []).map(makeWorkout);
+  if (!workouts.length) throw new ValidationError('A program needs at least one workout.');
+  return {
+    id: input.id || uid(),
+    key: input.key || null,            // ties a seeded program back to programs.json
+    name: name60(input.name, 'program a name'),
+    note: String(input.note ?? '').trim().slice(0, 280),
+    createdAt: input.createdAt || new Date().toISOString(),
+    workouts,
+  };
+}
+
+/** workout: { id, key, name, slots: [slot] } */
+export function makeWorkout(input = {}) {
+  return {
+    id: input.id || uid(),
+    key: input.key || null,
+    name: name60(input.name, 'workout a name'),
+    slots: (input.slots || []).map(makeSlot),
+  };
+}
+
+/**
+ * slot: { id, exerciseId, name, sets, repsLow, repsHigh, bodyweight }
+ *
+ * The exercise name travels with the id on purpose. Restoring an old backup brings
+ * exercises back with different ids, so the name is what lets a slot find its
+ * exercise again (see resolveSlot in store.js).
+ */
+export function makeSlot(input = {}) {
+  const sets = num(input.sets, 'Sets', { min: 1, max: 20, decimals: 0 });
+  const repsLow = num(input.repsLow, 'Reps', { min: 1, max: 99, decimals: 0 });
+  const repsHigh = num(input.repsHigh ?? input.repsLow, 'Reps', { min: 1, max: 99, decimals: 0 });
+  if (repsHigh < repsLow) throw new ValidationError('The rep range has to run from low to high.');
+  return {
+    id: input.id || uid(),
+    exerciseId: input.exerciseId || null,
+    name: name60(input.name, 'exercise a name'),
+    sets,
+    repsLow,
+    repsHigh,
+    bodyweight: Boolean(input.bodyweight),
+  };
+}
+
+function name60(raw, what) {
+  const value = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  if (!value) throw new ValidationError(`Give the ${what}.`);
+  if (value.length > 60) throw new ValidationError('That name is too long (max 60 characters).');
+  return value;
+}

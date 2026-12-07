@@ -1,7 +1,7 @@
 // Service worker: cache the app shell so logging works with no signal in the gym.
 // Bump CACHE_VERSION whenever you change a shell file.
 
-const CACHE_VERSION = 'gymapp-4a3a253353';
+const CACHE_VERSION = 'gymapp-23e6cbc845';
 
 const SHELL = [
   './',
@@ -15,6 +15,7 @@ const SHELL = [
   'js/store.js',
   'js/db.js',
   'js/models.js',
+  'js/program.js',
   'js/chrome.js',
   'js/lib/dom.js',
   'js/lib/storage.js',
@@ -22,11 +23,14 @@ const SHELL = [
   'js/lib/date.js',
   'js/lib/export.js',
   'js/views/exercise-list.js',
+  'js/views/program.js',
+  'js/views/quick-log.js',
   'js/views/exercise-detail.js',
   'js/views/log-entry-form.js',
   'js/views/history.js',
   'js/views/settings.js',
   'data/seed-exercises.json',
+  'data/programs.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
 ];

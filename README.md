@@ -47,14 +47,18 @@ training is about a megabyte. There is no server and no sync, so use
       db.js                 IndexedDB access - the only module that touches storage
       models.js             Exercise / LogEntry shapes + validation
       store.js              app state + change subscriptions
+      program.js            reading the plan against what was logged (rotation, progress)
       views/
-        exercise-list.js    home screen: list + inline quick-log row
+        exercise-list.js    Log tab: every exercise + inline quick-log row
+        program.js          Program tab: the planned session, in order
+        quick-log.js        the weight/reps/sets row, shared by both tabs
         exercise-detail.js  history table for one exercise (+ edit / backfill)
         log-entry-form.js   full entry form, used for edits and backfilled sessions
         history.js          day / entry / set drill-down table
         settings.js         unit, backup/restore, wipe
       lib/                  dom, date, export, storage, install helpers
     data/seed-exercises.json  optional starter list, offered on an empty install
+    data/programs.json        the training plan that ships with the app
     icons/                  PWA icons
     tools/release.py        stamp the cache version, commit, push
     docs/                   design notes
@@ -62,11 +66,26 @@ training is about a megabyte. There is no server and no sync, so use
 ## Data model
     exercise  { id, name, createdAt, archived }
     entry     { id, exerciseId, date, weight, reps, sets, note, createdAt }
+    program   { id, name, workouts: [{ id, name, slots: [slot] }] }
+    slot      { id, exerciseId, name, sets, repsLow, repsHigh, bodyweight }
 
 See [docs/data-model.md](docs/data-model.md).
 
 ## Notes
-- The home screen logs directly: each row carries weight / reps / sets fields and a save
+- **Two tabs, one log.** *Log* is every exercise you track, for a session you are making up
+  as you go. *Program* is the planned session - the exercises in order, with their target
+  sets and rep range. Both write ordinary entries, so it never matters which one you used.
+- The Program tab opens on whichever workout is due, worked out from what was last logged
+  rather than from a stored counter, so alternating A/B/A then B/A/B needs no bookkeeping.
+  The A/B switch overrides it and writes nothing.
+- Each planned exercise shows what it is waiting for (`3 x 6-12`), what you did last time,
+  and `add weight` once you have finished every set at the top of the rep range. Sets
+  default to 1 so one tap of the tick logs one set; the slot ticks off at its target.
+- The plan ships in `data/programs.json` and is seeded into the database on first run.
+  Editing it on the phone (targets, order, which exercises) is kept locally and survives
+  updates; **Reset to the shipped program** goes back to the file. Editing the plan never
+  touches a logged entry.
+- The Log tab logs directly: each row carries weight / reps / sets fields and a save
   button, prefilled (as placeholders) from that exercise's last session. Leave a field
   empty and it reuses the last value, so repeating a lift is a single tap. Tap the
   exercise name only when you want the history.

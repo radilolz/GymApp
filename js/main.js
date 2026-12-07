@@ -5,10 +5,12 @@ import * as store from './store.js';
 import { el, render, toast } from './lib/dom.js';
 import { requestPersistence } from './lib/storage.js';
 import { exerciseListView } from './views/exercise-list.js';
+import { programView } from './views/program.js';
 import { exerciseDetailView } from './views/exercise-detail.js';
 import { settingsView } from './views/settings.js';
 
 route('/', exerciseListView);
+route('/program', programView);
 route('/exercise/:id', exerciseDetailView);
 route('/settings', settingsView);
 
